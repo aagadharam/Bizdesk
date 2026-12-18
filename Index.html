@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BizDesk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EEF2F4; --panel:#FFFFFF; --ink:#142238; --muted:#5B6B7F; --line:#D5DDE3;
+  --accent:#0B7A75; --accent-ink:#FFFFFF; --warn:#B4400E; --ok:#1B7F3B;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0E1620; --panel:#162231; --ink:#E7EDF3; --muted:#93A3B5; --line:#263647; --accent:#3FB5AE; --accent-ink:#06201F; --warn:#F08A55; --ok:#5ED28A; }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.02em}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;padding:12px 16px 0;max-width:980px;margin:0 auto}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-current="true"]{color:var(--ink);border-color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 12px;font-size:18px;letter-spacing:-.01em}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat b{display:block;font-size:26px;letter-spacing:-.02em}
+.stat span{color:var(--muted);font-size:14px}
+form.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700}
+input,select,textarea{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:11px 16px;font-weight:800;cursor:pointer}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn.small{padding:6px 10px;font-size:13px}
+.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.item:first-child{border-top:0}
+.item .main{flex:1;min-width:180px}
+.item .sub{color:var(--muted);font-size:14px}
+.done .t{text-decoration:line-through;color:var(--muted)}
+.empty{color:var(--muted);padding:8px 0}
+.msg{padding:10px 12px;border-radius:8px;margin-bottom:12px;background:var(--bg);border:1px solid var(--line);font-size:14px}
+.msg.err{color:var(--warn);border-color:var(--warn)}
+.auth{max-width:380px;margin:12vh auto 0}
+.auth h1{font-size:28px;letter-spacing:-.03em;margin:0 0 4px}
+.auth p{color:var(--muted);margin:0 0 16px}
+.auth .btns{display:flex;gap:8px;margin-top:12px}
+.pill{font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;border:1px solid var(--line)}
+.pill.paid{color:var(--ok);border-color:var(--ok)}
+.pill.sent{color:var(--accent);border-color:var(--accent)}
+@media (prefers-reduced-motion:no-preference){ .btn{transition:opacity .15s} .btn:hover{opacity:.9} }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+/* ====== STEP 1: PUT YOUR TWO SUPABASE VALUES HERE ====== */
+const SUPABASE_URL = "https://attxyobdqyycufhzluko.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF0dHh5b2JkcXl5Y3VmaHpsdWtvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1NzE1NzksImV4cCI6MjExMzE0NzU3OX0.IOu6gT4hcdGdvh1Ym_eHanmx6T3DxCwOlgw-BeoUSnA";
+/* ======================================================= */
+
+const URL_OK = /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(SUPABASE_URL.trim());
+const KEY_OK = SUPABASE_KEY.trim().length > 40 && !SUPABASE_KEY.includes("PASTE");
+let db = null;
+try { if (URL_OK && KEY_OK && typeof supabase !== "undefined") db = supabase.createClient(SUPABASE_URL.trim(), SUPABASE_KEY.trim()); } catch (e) { console.error(e); }
+const READY = !!db;
+const S = { user: null, tab: "dashboard", clients: [], tasks: [], invoices: [], msg: "", err: false, checks: [], log: [] };
+
+/* Auto-diagnosis: turns raw errors into a plain fix */
+function explain(e) {
+  const raw = String((e && (e.message || e.error_description)) || e || "");
+  const m = raw.toLowerCase(), c = e && (e.code || e.status);
+  if (m.includes("failed to fetch") || m.includes("networkerror") || m.includes("load failed")) return "Cannot reach Supabase. Check your internet. If the project was unused for a week, open the Supabase dashboard and tap Restore project.";
+  if (c === "42P01" || c === "PGRST205" || m.includes("does not exist") || m.includes("schema cache")) return "Tables are missing. Open Supabase, go to SQL Editor, paste all of schema.sql and tap Run.";
+  if (c === "42501" || m.includes("row-level security")) return "Permission blocked. Sign out, sign in again, then re-run schema.sql in Supabase to restore the security rules.";
+  if (m.includes("invalid api key") || m.includes("invalid jwt") || c === 401) return "The Supabase key is wrong. Paste the anon public key from Project Settings, then API, into index.html.";
+  if (m.includes("invalid login")) return "Wrong email or password. If you have no account yet, tap Create account.";
+  if (m.includes("email not confirmed")) return "Email not confirmed. Confirm it from your inbox, or turn off Confirm email in Supabase under Authentication, Providers, Email while testing.";
+  if (m.includes("rate limit")) return "Too many emails were sent. Wait one hour, or turn off Confirm email while testing.";
+  if (m.includes("already registered")) return "This email already has an account. Tap Sign in.";
+  return raw || "Something went wrong. Open the Health tab and copy the error report.";
+}
+function logErr(x) { S.log.push({ t: new Date().toISOString(), m: String((x && x.message) || x) }); S.log = S.log.slice(-10); }
+window.addEventListener("error", e => logErr(e.message));
+window.addEventListener("unhandledrejection", e => logErr(e.reason));
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const inr = n => "₹" + Number(n || 0).toLocaleString("en-IN");
+const dt = d => d ? new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+const clientName = id => (S.clients.find(c => c.id === id) || {}).name || "No client";
+const clientOptions = () => '<option value="">No client</option>' + S.clients.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+
+function say(text, err = false) { if (err) logErr(text); S.msg = err ? explain(text) : text; S.err = err; render(); }
+
+async function load(n = 0) {
+  const [c, t, i] = await Promise.all([
+    db.from("clients").select("*").order("created_at", { ascending: false }),
+    db.from("tasks").select("*").order("done").order("due_date", { ascending: true, nullsFirst: false }),
+    db.from("invoices").select("*").order("created_at", { ascending: false })
+  ]);
+  const bad = c.error || t.error || i.error;
+  if (bad) {
+    const net = /fetch|network|load failed/i.test(bad.message || "");
+    if (net && n < 3) { say("Connection problem. Retrying (" + (n + 1) + " of 3)..."); return setTimeout(() => load(n + 1), 1500 * (n + 1)); }
+    return say(bad, true);
+  }
+  S.msg = "";
+  S.clients = c.data; S.tasks = t.data; S.invoices = i.data;
+  render();
+}
+
+/* ---------- Views ---------- */
+function authView() {
+  return `<div class="wrap auth">
+    <h1>BizDesk</h1><p>Clients, tasks and invoices in one place.</p>
+    ${S.msg ? `<div class="msg ${S.err ? "err" : ""}">${esc(S.msg)}</div>` : ""}
+    <form class="card" data-form="auth">
+      <label>Email<input name="email" type="email" required autocomplete="email"></label>
+      <label style="margin-top:10px">Password<input name="password" type="password" minlength="6" required autocomplete="current-password"></label>
+      <div class="btns">
+        <button class="btn" type="submit" name="mode" value="in">Sign in</button>
+        <button class="btn ghost" type="submit" name="mode" value="up">Create account</button>
+      </div>
+    </form></div>`;
+}
+
+function dashboardView() {
+  const open = S.tasks.filter(t => !t.done).length;
+  const unpaid = S.invoices.filter(i => i.status !== "paid").reduce((a, i) => a + Number(i.amount), 0);
+  const paid = S.invoices.filter(i => i.status === "paid").reduce((a, i) => a + Number(i.amount), 0);
+  const soon = S.tasks.filter(t => !t.done).slice(0, 5);
+  return `<div class="stats">
+      <div class="stat"><b>${S.clients.length}</b><span>Clients</span></div>
+      <div class="stat"><b>${open}</b><span>Open tasks</span></div>
+      <div class="stat"><b>${inr(unpaid)}</b><span>Waiting to be paid</span></div>
+      <div class="stat"><b>${inr(paid)}</b><span>Received</span></div>
+    </div>
+    <div class="card"><h2>Next tasks</h2>
+      ${soon.length ? soon.map(t => `<div class="item"><div class="main"><div>${esc(t.title)}</div><div class="sub">${esc(clientName(t.client_id))}${t.due_date ? " · due " + dt(t.due_date) : ""}</div></div></div>`).join("") : '<div class="empty">No open tasks. Add one in the Tasks tab.</div>'}
+    </div>`;
+}
+
+function clientsView() {
+  return `<div class="card"><h2>Add client</h2>
+    <form class="row" data-form="client">
+      <label>Name<input name="name" required></label>
+      <label>Email<input name="email" type="email"></label>
+      <label>Phone<input name="phone" type="tel"></label>
+      <label>Notes<input name="notes"></label>
+      <button class="btn" type="submit">Save client</button>
+    </form></div>
+    <div class="card"><h2>Your clients</h2>
+    ${S.clients.length ? S.clients.map(c => `<div class="item"><div class="main"><div><b>${esc(c.name)}</b></div><div class="sub">${[c.email, c.phone, c.notes].filter(Boolean).map(esc).join(" · ")}</div></div>
+      <button class="btn ghost small" data-act="del" data-t="clients" data-id="${c.id}">Delete</button></div>`).join("") : '<div class="empty">No clients yet. Add your first one above.</div>'}
+    </div>`;
+}
+
+function tasksView() {
+  return `<div class="card"><h2>Add task</h2>
+    <form class="row" data-form="task">
+      <label>Task<input name="title" required></label>
+      <label>Client<select name="client_id">${clientOptions()}</select></label>
+      <label>Due date<input name="due_date" type="date"></label>
+      <button class="btn" type="submit">Save task</button>
+    </form></div>
+    <div class="card"><h2>Your tasks</h2>
+    ${S.tasks.length ? S.tasks.map(t => `<div class="item ${t.done ? "done" : ""}"><div class="main"><div class="t">${esc(t.title)}</div><div class="sub">${esc(clientName(t.client_id))}${t.due_date ? " · due " + dt(t.due_date) : ""}</div></div>
+      <button class="btn ghost small" data-act="toggle" data-id="${t.id}">${t.done ? "Reopen" : "Mark done"}</button>
+      <button class="btn ghost small" data-act="del" data-t="tasks" data-id="${t.id}">Delete</button></div>`).join("") : '<div class="empty">No tasks yet. Add your first one above.</div>'}
+    </div>`;
+}
+
+function invoicesView() {
+  return `<div class="card"><h2>New invoice</h2>
+    <form class="row" data-form="invoice">
+      <label>Client<select name="client_id">${clientOptions()}</select></label>
+      <label>Description<input name="description" required></label>
+      <label>Amount (₹)<input name="amount" type="number" min="0" step="0.01" required></label>
+      <label>Due date<input name="due_date" type="date"></label>
+      <button class="btn" type="submit">Create invoice</button>
+    </form></div>
+    <div class="card"><h2>Your invoices</h2>
+    ${S.invoices.length ? S.invoices.map(i => `<div class="item"><div class="main"><div><b>${esc(i.number)}</b> · ${inr(i.amount)} <span class="pill ${i.status}">${i.status}</span></div>
+      <div class="sub">${esc(clientName(i.client_id))} · ${esc(i.description)}${i.due_date ? " · due " + dt(i.due_date) : ""}</div></div>
+      <select data-status="${i.id}" aria-label="Invoice status">
+        ${["draft", "sent", "paid"].map(s => `<option value="${s}" ${i.status === s ? "selected" : ""}>${s}</option>`).join("")}
+      </select>
+      <button class="btn ghost small" data-act="print" data-id="${i.id}">Print</button>
+      <button class="btn ghost small" data-act="del" data-t="invoices" data-id="${i.id}">Delete</button></div>`).join("") : '<div class="empty">No invoices yet. Create your first one above.</div>'}
+    </div>`;
+}
+
+function setupView() {
+  const probs = [];
+  if (!URL_OK) probs.push("The Project URL is missing or wrong. It must look like https://yourproject.supabase.co");
+  if (!KEY_OK) probs.push("The anon public key is missing. Copy it from Supabase, Project Settings, API.");
+  if (URL_OK && KEY_OK && typeof supabase === "undefined") probs.push("The Supabase library did not load. Check your internet or disable ad blockers, then refresh.");
+  return `<div class="wrap auth"><h1>Setup needed</h1><p>Fix these in index.html, then upload it to GitHub again.</p>
+    <div class="card">${probs.map(x => `<div class="item"><div class="main">${esc(x)}</div></div>`).join("")}</div></div>`;
+}
+
+function healthView() {
+  return `<div class="card"><h2>Health check</h2><button class="btn" data-act="check">Run check</button>
+    ${S.checks.map(c => `<div class="item"><div class="main"><b>${c.ok ? "Pass" : "Fail"}</b> · ${esc(c.name)}${c.ok ? "" : `<div class="sub">${esc(c.fix)}</div>`}</div></div>`).join("")}
+    </div>
+    <div class="card"><h2>Report a problem</h2><p class="sub" style="color:var(--muted)">Copy the report and send it to Claude for an exact fix.</p>
+    <button class="btn ghost" data-act="report">Copy error report</button></div>`;
+}
+
+async function runChecks() {
+  const out = [], add = (ok, name, fix) => out.push({ ok, name, fix });
+  add(READY, "Keys and library", "Fix the Project URL and anon key at the top of index.html.");
+  if (READY) {
+    add(!!S.user, "Signed in", "Sign in again.");
+    for (const t of ["clients", "tasks", "invoices"]) {
+      const r = await db.from(t).select("id").limit(1);
+      add(!r.error, "Table: " + t, r.error ? explain(r.error) : "");
+    }
+  }
+  S.checks = out; render();
+}
+
+async function copyReport() {
+  const txt = ["BizDesk report", new Date().toISOString(), navigator.userAgent,
+    "Checks: " + (S.checks.map(c => (c.ok ? "pass " : "FAIL ") + c.name).join("; ") || "not run"),
+    "Errors: " + (S.log.map(l => l.t + " " + l.m).join(" | ") || "none")].join("\n");
+  try { await navigator.clipboard.writeText(txt); say("Report copied. Paste it to Claude."); }
+  catch { say("Could not copy automatically. Select and copy this: " + txt.slice(0, 400)); }
+}
+
+function render() {
+  const app = document.getElementById("app");
+  if (!READY) { app.innerHTML = setupView(); return; }
+  if (!S.user) { app.innerHTML = authView(); return; }
+  const tabs = [["dashboard", "Dashboard"], ["clients", "Clients"], ["tasks", "Tasks"], ["invoices", "Invoices"], ["health", "Health"]];
+  const view = { dashboard: dashboardView, clients: clientsView, tasks: tasksView, invoices: invoicesView, health: healthView }[S.tab]();
+  app.innerHTML = `<header class="top"><div class="brand">BizDesk</div>
+      <div><span class="sub" style="color:var(--muted);font-size:14px">${esc(S.user.email)}</span> <button class="btn ghost small" data-act="out">Sign out</button></div></header>
+    <nav class="tabs" aria-label="Sections">${tabs.map(([k, l]) => `<button data-act="tab" data-tab="${k}" ${S.tab === k ? 'aria-current="true"' : ""}>${l}</button>`).join("")}</nav>
+    <main class="wrap">${S.msg ? `<div class="msg ${S.err ? "err" : ""}">${esc(S.msg)}</div>` : ""}${view}</main>`;
+}
+
+/* ---------- Actions ---------- */
+function nextInvoiceNumber() {
+  const max = S.invoices.reduce((m, i) => Math.max(m, parseInt(String(i.number).replace(/\D/g, ""), 10) || 0), 0);
+  return "INV-" + String(max + 1).padStart(4, "0");
+}
+
+function printInvoice(id) {
+  const i = S.invoices.find(x => x.id === id); if (!i) return;
+  const w = window.open("", "_blank"); if (!w) return say("Allow pop-ups to print invoices.", true);
+  w.document.write(`<title>${esc(i.number)}</title><body style="font-family:sans-serif;max-width:600px;margin:40px auto">
+    <h1>Invoice ${esc(i.number)}</h1><p><b>Client:</b> ${esc(clientName(i.client_id))}</p>
+    <p><b>For:</b> ${esc(i.description)}</p><p><b>Amount:</b> ${inr(i.amount)}</p>
+    <p><b>Due:</b> ${i.due_date ? dt(i.due_date) : "On receipt"}</p><p><b>Status:</b> ${esc(i.status)}</p>
+    <script>window.print()<\/script></body>`);
+  w.document.close();
+}
+
+document.addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target, k = f.dataset.form, d = Object.fromEntries(new FormData(f));
+  Object.keys(d).forEach(x => { if (d[x] === "") d[x] = null; });
+  S.msg = "";
+  if (k === "auth") {
+    const mode = e.submitter && e.submitter.value;
+    const r = mode === "up" ? await db.auth.signUp({ email: d.email, password: d.password }) : await db.auth.signInWithPassword({ email: d.email, password: d.password });
+    if (r.error) return say(r.error.message, true);
+    if (mode === "up" && !r.data.session) return say("Account created. Check your email to confirm, then sign in.");
+    return;
+  }
+  let res;
+  if (k === "client") res = await db.from("clients").insert(d);
+  if (k === "task") res = await db.from("tasks").insert(d);
+  if (k === "invoice") res = await db.from("invoices").insert({ ...d, number: nextInvoiceNumber() });
+  if (res && res.error) return say(res.error.message, true);
+  f.reset(); await load();
+});
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, id = b.dataset.id;
+  if (a === "tab") { S.tab = b.dataset.tab; S.msg = ""; return render(); }
+  if (a === "out") { await db.auth.signOut(); return; }
+  if (a === "print") return printInvoice(id);
+  if (a === "check") return runChecks();
+  if (a === "report") return copyReport();
+  if (a === "toggle") {
+    const t = S.tasks.find(x => x.id === id);
+    const r = await db.from("tasks").update({ done: !t.done }).eq("id", id);
+    if (r.error) return say(r.error.message, true);
+    return load();
+  }
+  if (a === "del") {
+    if (!confirm("Delete this item? This cannot be undone.")) return;
+    const r = await db.from(b.dataset.t).delete().eq("id", id);
+    if (r.error) return say(r.error.message, true);
+    return load();
+  }
+});
+
+document.addEventListener("change", async e => {
+  const id = e.target.dataset.status; if (!id) return;
+  const r = await db.from("invoices").update({ status: e.target.value }).eq("id", id);
+  if (r.error) return say(r.error.message, true);
+  load();
+});
+
+/* ---------- Start ---------- */
+if (READY) db.auth.onAuthStateChange((_ev, session) => {
+  S.user = session ? session.user : null;
+  S.msg = "";
+  if (S.user) load(); else render();
+});
+render();
+</script>
+</body>
+</html>
